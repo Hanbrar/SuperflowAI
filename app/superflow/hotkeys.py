@@ -7,7 +7,11 @@ from __future__ import annotations
 
 from typing import Callable
 
-_COMBO_KEYS = {"ctrl", "left ctrl", "right ctrl", "alt", "left alt", "right alt", "alt gr", "space"}
+from .config import HOTKEY
+
+_SIDES = {"ctrl": ("ctrl", "left ctrl", "right ctrl"), "alt": ("alt", "left alt", "right alt", "alt gr"),
+          "shift": ("shift", "left shift", "right shift"), "windows": ("windows", "left windows", "right windows")}
+_COMBO_KEYS = {name for key in HOTKEY for name in _SIDES.get(key, (key,))}
 
 
 class HotkeyListener:
@@ -48,7 +52,7 @@ class HotkeyListener:
     def _combo_pressed() -> bool:
         import keyboard
 
-        return keyboard.is_pressed("ctrl") and keyboard.is_pressed("alt") and keyboard.is_pressed("space")
+        return all(keyboard.is_pressed(k) for k in HOTKEY)
 
     def _on_event(self, event) -> None:
         if self.paused:

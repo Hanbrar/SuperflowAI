@@ -42,7 +42,21 @@ def _arrow_png() -> str:
     return path.as_posix()
 
 
+def _setup_logging() -> None:
+    import logging
+    from logging.handlers import RotatingFileHandler
+
+    handler = RotatingFileHandler(config.data_dir() / "superflow.log", maxBytes=1_000_000, backupCount=1,
+                                  encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    root = logging.getLogger("superflow")
+    root.setLevel(logging.INFO)
+    root.addHandler(handler)
+    root.info("SuperFlow %s starting", config.APP_VERSION)
+
+
 def main() -> int:
+    _setup_logging()
     if sys.platform == "win32":
         import ctypes
 

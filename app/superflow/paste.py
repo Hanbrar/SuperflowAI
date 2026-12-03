@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import logging
+
 from PySide6.QtCore import QMimeData, QObject, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
 
 _MODIFIERS = ("ctrl", "alt", "shift", "windows")
+log = logging.getLogger("superflow.paste")
 
 
 def _copy_mime(src: QMimeData | None) -> QMimeData | None:
@@ -46,6 +49,7 @@ class Paster(QObject):
             self._waited += 0.05
             QTimer.singleShot(50, self._send_when_keys_up)
             return
+        log.info("sending ctrl+v after %.2fs wait (modifiers held: %s)", self._waited, held)
         try:
             keyboard.send("ctrl+v")
         except Exception as exc:

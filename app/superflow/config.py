@@ -13,7 +13,10 @@ UPDATE_DOWNLOAD_URL = f"{GITHUB_URL}/releases/latest"
 TWITTER_URL = "https://x.com/ItsHB17"
 
 SAMPLE_RATE = 16000
-HOTKEY_LABEL = "Ctrl+Alt+Space"
+# The dictation shortcut. SUPERFLOW_HOTKEY (e.g. "ctrl+shift+space") is a developer/testing
+# override only; the product shortcut is Ctrl+Alt+Space.
+HOTKEY = tuple(k.strip() for k in os.environ.get("SUPERFLOW_HOTKEY", "ctrl+alt+space").lower().split("+"))
+HOTKEY_LABEL = "+".join(k.capitalize() for k in HOTKEY)
 
 
 def resource_path(relative: str) -> Path:

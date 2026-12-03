@@ -5,6 +5,7 @@ All public signals are delivered on the Qt main thread.
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 
@@ -17,6 +18,8 @@ from .hotkeys import HotkeyListener
 from .paste import Paster
 from .storage import Entry, Settings, Store
 from .textclean import clean_text
+
+log = logging.getLogger("superflow.controller")
 
 # States shown in the UI
 LOADING = "loading"  # model loading from disk
@@ -80,6 +83,8 @@ class Controller(QObject):
             self.recorder.cancel()
 
     def _set_state(self, state: str, message: str = "") -> None:
+        if state != self.state:
+            log.info("state %s -> %s %s", self.state, state, message)
         self.state, self.message = state, message
         self.hotkeys.recording = state == RECORDING
         self.state_changed.emit(state, message)
@@ -218,6 +223,7 @@ class Controller(QObject):
     def _on_transcribed(self, raw: str, error: str, audio_s: float, latency_ms: int) -> None:
         self._set_state(READY)
         if error:
+            log.error("transcription failed: %s", error)
             self.notice.emit("error", f"Couldn't transcribe that ({error}).")
             return
         text = clean_text(raw, remove_fillers=self.settings.remove_fillers,
@@ -225,6 +231,7 @@ class Controller(QObject):
         if not text:
             self.notice.emit("error", "Didn't catch any words. Try speaking a little closer to the mic.")
             return
+        log.info("transcribed %.1fs of audio in %d ms (%d words)", audio_s, latency_ms, len(text.split()))
         entry: Entry = self.store.add_entry(
             text, raw_text=raw, audio_seconds=round(audio_s, 2), latency_ms=latency_ms, model=self.spec.id
         )
@@ -235,6 +242,7 @@ class Controller(QObject):
 
     @Slot(bool, str)
     def _on_pasted(self, ok: bool, message: str) -> None:
+        log.info("paste %s: %s", "ok" if ok else "failed", message)
         self.notice.emit("ok" if ok else "error", message)
 
     # -- entries ----------------------------------------------------------------
