@@ -26,44 +26,63 @@ class Microphone:
     index: int
     name: str
     is_default: bool = False
+    wasapi: bool = False
+
+
+def _preferred_hostapi(sd) -> tuple[int, int, bool]:
+    """(hostapi index, its default input device, is_wasapi). WASAPI gives full device
+    names (MME cuts them to 31 characters) and lists each mic once."""
+    apis = sd.query_hostapis()
+    for i, api in enumerate(apis):
+        if "WASAPI" in api["name"] and api.get("default_input_device", -1) >= 0:
+            return i, api["default_input_device"], True
+    default_in = sd.default.device[0]
+    if default_in is None or default_in < 0:
+        return 0, -1, False
+    return sd.query_devices(default_in)["hostapi"], default_in, False
 
 
 def list_microphones() -> list[Microphone]:
-    """Input devices from the system's default host API only (avoids the same mic
-    appearing 3-4 times under MME / DirectSound / WASAPI)."""
     import sounddevice as sd
 
     try:
         devices = sd.query_devices()
-        default_in = sd.default.device[0]
+        api, default_in, wasapi = _preferred_hostapi(sd)
     except Exception:
         return []
-    try:
-        default_api = devices[default_in]["hostapi"] if default_in is not None and default_in >= 0 else 0
-    except Exception:
-        default_api = 0
     mics: list[Microphone] = []
     seen: set[str] = set()
     for i, d in enumerate(devices):
-        if int(d.get("max_input_channels", 0)) <= 0 or d.get("hostapi") != default_api:
+        if int(d.get("max_input_channels", 0)) <= 0 or d.get("hostapi") != api:
             continue
         name = str(d["name"]).strip()
         if name in seen or "Sound Mapper" in name or "Primary Sound Capture" in name:
             continue
         seen.add(name)
-        mics.append(Microphone(i, name, i == default_in))
+        mics.append(Microphone(i, name, i == default_in, wasapi))
+    mics.sort(key=lambda m: not m.is_default)
     return mics
 
 
 def find_microphone(name: str) -> Microphone | None:
     mics = list_microphones()
-    for m in mics:
-        if m.name == name:
-            return m
+    if name:
+        for m in mics:
+            if m.name == name:
+                return m
+        for m in mics:  # a name saved from another audio API may be cut short
+            if m.name.startswith(name) or name.startswith(m.name):
+                return m
     for m in mics:
         if m.is_default:
             return m
     return mics[0] if mics else None
+
+
+def _stream_kwargs(mic: Microphone) -> dict:
+    import sounddevice as sd
+
+    return {"extra_settings": sd.WasapiSettings(auto_convert=True)} if mic.wasapi else {}
 
 
 def resample(audio: np.ndarray, source_rate: int, target_rate: int = SAMPLE_RATE) -> np.ndarray:
@@ -142,7 +161,7 @@ class Recorder:
         self._rate = rate
         stream = sd.InputStream(
             samplerate=rate, channels=1, dtype="float32", device=mic.index,
-            blocksize=0, latency="low", callback=self._callback,
+            blocksize=0, latency="low", callback=self._callback, **_stream_kwargs(mic),
         )
         stream.start()
         self._stream = stream
@@ -225,7 +244,7 @@ class LevelMonitor:
             info = sd.query_devices(mic.index)
             self._stream = sd.InputStream(
                 samplerate=int(info.get("default_samplerate") or SAMPLE_RATE), channels=1,
-                dtype="float32", device=mic.index, callback=cb,
+                dtype="float32", device=mic.index, callback=cb, **_stream_kwargs(mic),
             )
             self._stream.start()
         except Exception:

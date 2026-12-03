@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+import os
+
+# Stream files straight into the target folder so the progress bar can measure them
+# (the Xet backend downloads to a separate cache first, which hides progress).
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+
 import shutil
 import threading
 import time

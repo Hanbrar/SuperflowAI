@@ -541,7 +541,8 @@ class SettingsPage(Page):
         # Microphone
         self.mic = QComboBox()
         self.mic.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.mic.setMinimumContentsLength(28)
+        self.mic.setMinimumContentsLength(18)
+        self.mic.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.mic.currentIndexChanged.connect(self._mic_changed)
         refresh = QPushButton("Refresh")
         refresh.clicked.connect(self._load_mics)
@@ -640,13 +641,14 @@ class SettingsPage(Page):
         lw = QWidget()
         lw.setLayout(left)
         lw.setFixedWidth(260)
-        lay.addWidget(lw, 0, Qt.AlignmentFlag.AlignTop)
+        lay.addWidget(lw, 0, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         if isinstance(control, QWidget):
-            lay.addWidget(control, 1, Qt.AlignmentFlag.AlignTop)
+            lay.addWidget(control, 1, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         else:
             control.setContentsMargins(0, 0, 0, 0)
             w = QWidget()
             w.setLayout(control)
+            w.setMaximumWidth(560)
             lay.addWidget(w, 1, Qt.AlignmentFlag.AlignTop)
         self.body_layout.addWidget(row)
 
