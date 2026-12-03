@@ -284,7 +284,7 @@ class HomePage(Page):
 
     def _on_state(self, state: str, message: str) -> None:
         text = {
-            c.READY: f"Ready. Model: {self.ctrl.spec.label}.",
+            c.READY: "Ready",
             c.RECORDING: "Recording",
             c.TRANSCRIBING: "Writing",
             c.LOADING: "Loading the speech model",
@@ -557,20 +557,15 @@ class SettingsPage(Page):
         self._row("Microphone", "Talk to check the level.", mic_box)
 
         # Model
-        self.model = Segmented([(m.id, m.label) for m in transcriber.MODELS.values()])
-        self.model.set_value(s.model)
-        self.model.changed.connect(self._model_changed)
         self.model_desc = label("", "settingHelp", wrap=True)
         self.model_state = label("", "settingHelp")
-        self.model_delete = QPushButton("Delete the other model's download")
-        self.model_delete.setObjectName("link")
-        self.model_delete.clicked.connect(self._delete_other_model)
+        self.model_redownload = QPushButton("Download again")
+        self.model_redownload.clicked.connect(self._redownload)
         mbox = QVBoxLayout()
         mbox.setSpacing(8)
-        mbox.addWidget(self.model)
         mbox.addWidget(self.model_desc)
         mbox.addWidget(self.model_state)
-        mbox.addWidget(self.model_delete, 0, Qt.AlignmentFlag.AlignLeft)
+        mbox.addWidget(self.model_redownload, 0, Qt.AlignmentFlag.AlignLeft)
         self._row("Speech model", "Runs on this PC. No internet needed after the first download.", mbox)
 
         # Activation
@@ -705,29 +700,15 @@ class SettingsPage(Page):
         super().hideEvent(e)
 
     # model
-    def _model_changed(self, model_id: str) -> None:
-        spec = transcriber.MODELS[model_id]
-        if not transcriber.is_downloaded(spec):
-            if not confirm(self, "Download model", f"Download the {spec.label} model ({spec.size_mb} MB)? "
-                           "It's saved on this PC so this only happens once.", "Download"):
-                self.model.set_value(self.ctrl.settings.model)
-                return
-        self.ctrl.switch_model(model_id)
-        self._sync_model()
-
-    def _other_spec(self):
-        return next((m for m in transcriber.MODELS.values() if m.id != self.ctrl.spec.id), None)
-
-    def _delete_other_model(self) -> None:
-        other = self._other_spec()
-        if other and confirm(self, "Delete download", f"Delete the {other.label} model download ({other.size_mb} MB)?",
-                             "Delete"):
-            transcriber.delete(other)
-            self._sync_model()
+    def _redownload(self) -> None:
+        if confirm(self, "Download again", "Delete the downloaded speech model and download it again "
+                   f"({self.ctrl.spec.size_mb} MB)? Use this if dictation stopped working.", "Download again"):
+            transcriber.delete(self.ctrl.spec)
+            self.ctrl.transcriber = None
+            self.ctrl.prepare_model()
 
     def _sync_model(self) -> None:
         spec = self.ctrl.spec
-        self.model.set_value(spec.id)
         self.model_desc.setText(spec.description)
         if self.ctrl.state == c.DOWNLOADING:
             self.model_state.setText(f"Downloading, {spec.size_mb} MB")
@@ -735,8 +716,7 @@ class SettingsPage(Page):
             self.model_state.setText(f"Downloaded, {spec.size_mb} MB on disk")
         else:
             self.model_state.setText(f"Not downloaded yet, {spec.size_mb} MB")
-        other = self._other_spec()
-        self.model_delete.setVisible(bool(other and transcriber.is_downloaded(other)))
+        self.model_redownload.setEnabled(self.ctrl.state not in (c.DOWNLOADING, c.LOADING, c.RECORDING, c.TRANSCRIBING))
 
     def _on_progress(self, done: int, total: int) -> None:
         if total:

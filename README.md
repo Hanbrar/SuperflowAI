@@ -1,67 +1,77 @@
-# Super Flow
+# SuperFlow
 
 <p align="center">
-  <img src="website/logo_web.png" alt="Super Flow" width="420">
+  <img src="website/assets/fox.png" alt="SuperFlow fox" width="180">
 </p>
 
 <p align="center">
-  Super Flow is a free, open-source Windows voice dictation app with a lightweight website.
+  Hold <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd>, talk, let go. SuperFlow types what you said into whatever app you're in.<br>
+  Free, open source, and it runs on your own Windows PC.
 </p>
 
-## Hotkey (Locked For Now)
+<p align="center">
+  <a href="https://github.com/Hanbrar/SuperflowAI/releases/latest/download/SuperFlow.exe"><b>Download for Windows</b></a>
+</p>
 
-The product hotkey is currently fixed as:
+## What it does
 
-`Ctrl + Alt + Space`
+- **Global hotkey.** Hold Ctrl+Alt+Space to talk and release to finish, or switch to toggle mode. Esc cancels.
+- **Pastes at your cursor.** Afterwards your clipboard is put back the way it was.
+- **Runs locally.** The speech model (NVIDIA Parakeet TDT 0.6B v2, 662 MB) downloads once on first launch, then everything works offline. English only for now.
+- **Every transcript is saved** on your PC. You can search it, copy from it and delete entries.
+- **Export** to PDF, text, Markdown or JSON: today, the last 7 days, everything, a search, or a hand-picked selection.
+- **Dictionary.** Teach it names and terms ("get hub" → "GitHub").
+- **Microphone picker** with a live level meter, a recording overlay (large, mini or off), filler-word removal and a tray icon.
+- **Update check.** The app opens the download page when a newer release is tagged.
 
-Hold to record, release to transcribe and paste.
+## Where your data lives
 
-## What It Does
+| What | Where |
+|---|---|
+| Transcripts and dictionary | `%APPDATA%\SuperFlow\history.sqlite3` |
+| Settings | `%APPDATA%\SuperFlow\settings.json` |
+| Speech model | `%LOCALAPPDATA%\SuperFlow\models\` |
+| Log (for bug reports) | `%APPDATA%\SuperFlow\superflow.log` |
 
-- Fast dictation and auto-paste at cursor.
-- Microphone selection.
-- Toggle / hold activation modes.
-- Recorder view modes (Large / Minimized / Background).
-- Built-in update check that opens the latest download page when a newer tagged release exists.
-- Session transcript with copy actions.
-- Export session transcript to PDF.
+Nothing is sent anywhere. The only network calls are the one-time model download from Hugging Face and the update check against GitHub Releases.
 
-## Run Locally (Windows)
+## Accuracy
+
+`tools/benchmark_models.py` compares local models on the same English clips. The results are in [docs/model-benchmark.md](docs/model-benchmark.md).
+
+## Run from source (Windows)
 
 ```powershell
-python -m venv .venv
+py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 python app\main.py
+python -m pytest
 ```
 
-## Build EXE
+## Build the EXE
 
 ```powershell
 .\build_windows.ps1
 ```
 
-Build output:
-- `dist\SuperFlow.exe`
+This produces `dist\SuperFlow.exe`. Pushing a `v*` tag builds it in GitHub Actions and attaches it to the release. The version lives in `app/superflow/config.py` (`APP_VERSION`).
 
-Release/version notes:
-- Public releases are built from Git tags that match `v*`.
-- The app version is defined in `app/main.py` as `APP_VERSION`.
-- The desktop app checks GitHub Releases and prompts users to open the latest download page when a newer version exists.
+## Project layout
 
-## Website
-
-- Source: `website/`
-- Main file: `website/index.html`
-- Vercel root directory: `website`
-- Download button target:
-  - `https://github.com/Hanbrar/SuperflowAI/releases/latest/download/SuperFlow.exe`
+```
+app/main.py              entry point
+app/superflow/           storage, audio, transcriber, hotkeys, paste, export, updates
+app/superflow/ui/        PySide6 interface (1-bit black and white)
+app/assets/              logo and fonts
+website/                 static site (Vercel root: website)
+tools/                   model benchmark, screenshots, end-to-end test, brand assets
+tests/                   pytest
+app_mac/                 older macOS version (Tkinter), not yet redesigned
+```
 
 ## Stack
 
-- Python + Tkinter UI
-- `faster-whisper`
-- `sounddevice`
-- `keyboard` + `pyperclip`
-- `reportlab`
+Python, PySide6, ONNX Runtime with onnx-asr (Parakeet), sounddevice and keyboard. Third-party licences are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Made by Hanryck Brar. MIT licence.

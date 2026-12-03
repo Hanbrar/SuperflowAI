@@ -71,15 +71,34 @@ def focus_target() -> bool:
     return False
 
 
-def wait_ready(data: Path, timeout: float = 90) -> bool:
-    """The app saves settings.json at start; then give the model time to load."""
+def wait_ready(data: Path, since: int, timeout: float = 600) -> bool:
+    """Wait for the app's log to say the model is ready (covers first-run downloads)."""
+    log = data / "superflow.log"
     end = time.time() + timeout
     while time.time() < end:
-        if (data / "history.sqlite3").exists():
-            break
+        if log.exists():
+            lines = log.read_text(encoding="utf-8", errors="replace").splitlines()[since:]
+            if any("-> ready" in line for line in lines):
+                time.sleep(1.0)
+                return True
+            if any("-> no-model" in line for line in lines):
+                return False
         time.sleep(0.5)
-    time.sleep(18)  # Parakeet loads in ~12-16 s on this laptop
-    return True
+    return False
+
+
+def log_lines(data: Path) -> int:
+    log = data / "superflow.log"
+    return len(log.read_text(encoding="utf-8", errors="replace").splitlines()) if log.exists() else 0
+
+
+def kill_tree(proc: subprocess.Popen) -> None:
+    """A one-file EXE runs as a launcher plus a child; terminate() would leave the child running."""
+    subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+    try:
+        proc.wait(10)
+    except Exception:
+        pass
 
 
 def main() -> int:
@@ -94,6 +113,8 @@ def main() -> int:
         i = args.index("--exe")
         exe = Path(args[i + 1]).resolve()
         args = args[:i] + args[i + 2:]
+    loopback = "--loopback" in args  # play the clip through the speakers into the real microphone
+    args = [a for a in args if a not in ("--fresh-models", "--loopback")]
     if "--mode" in args:
         i = args.index("--mode")
         mode = args[i + 1]
@@ -101,6 +122,8 @@ def main() -> int:
     wavs = [Path(a).resolve() for a in args]
 
     work = Path(tempfile.mkdtemp(prefix="superflow-e2e-"))
+    if "--fresh-models" in sys.argv:
+        os.environ["SUPERFLOW_MODELS_DIR"] = str(work / "models")
     data = work / "data"
     data.mkdir()
     (data / "settings.json").write_text(json.dumps({"activation": mode, "overlay": "large"}), encoding="utf-8")
@@ -112,11 +135,16 @@ def main() -> int:
     try:
         for n, wav in enumerate(wavs):
             seconds = sf.info(str(wav)).duration
-            env = {**os.environ, "SUPERFLOW_DATA_DIR": str(data), "SUPERFLOW_FAKE_MIC": str(wav)}
+            env = {**os.environ, "SUPERFLOW_DATA_DIR": str(data)}
+            if not loopback:
+                env["SUPERFLOW_FAKE_MIC"] = str(wav)
             cmd = [str(exe)] if exe else [sys.executable, str(ROOT / "app" / "main.py")]
             started = time.time()
-            app_proc = subprocess.Popen(cmd, env=env)  # starts hidden? no: window shows; we refocus target
-            wait_ready(data)
+            since = log_lines(data)
+            app_proc = subprocess.Popen(cmd, env=env)
+            if not wait_ready(data, since):
+                print("ABORT: SuperFlow did not become ready")
+                return 3
             startup = time.time() - started
 
             set_clipboard("ORIGINAL CLIPBOARD")
@@ -129,6 +157,11 @@ def main() -> int:
 
             for k in hotkey:
                 keyboard.press(k)
+            if loopback:
+                import winsound
+
+                time.sleep(0.3)
+                winsound.PlaySound(str(wav), winsound.SND_FILENAME | winsound.SND_ASYNC)
             time.sleep(1.0)
             fg_during = foreground_title()
             if mode == "toggle":
@@ -172,12 +205,11 @@ def main() -> int:
                 "clipboard_restored": restored == "ORIGINAL CLIPBOARD", "saved_entries": len(saved),
                 "foreground_after_release": fg_log, "foreground_during": fg_during,
             })
-            app_proc.terminate()
-            app_proc.wait(10)
+            kill_tree(app_proc)
             app_proc = None
     finally:
         if app_proc is not None:
-            app_proc.terminate()
+            kill_tree(app_proc)
         target.terminate()
 
     for r in results:

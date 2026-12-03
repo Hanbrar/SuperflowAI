@@ -4,6 +4,7 @@ pytest>=8
 pyflakes>=3
 soundfile>=0.12
 # model benchmark (tools/benchmark_models.py)
+faster-whisper>=1.1.0
 jiwer>=3
 whisper-normalizer>=0.0.10
 pyarrow>=15

@@ -13,7 +13,7 @@ import numpy as np
 from PySide6.QtCore import QObject, Signal, Slot
 
 from . import audio, transcriber
-from .config import SAMPLE_RATE
+from .config import HOTKEY, SAMPLE_RATE
 from .hotkeys import HotkeyListener
 from .paste import Paster
 from .storage import Entry, Settings, Store
@@ -68,12 +68,15 @@ class Controller(QObject):
         self._model_ready.connect(self._on_model_ready)
         self._download_done.connect(self._on_download_done)
         self._transcribed.connect(self._on_transcribed)
+        self.notice.connect(lambda kind, msg: log.info("notice %s: %s", kind, msg))
 
     # -- lifecycle --------------------------------------------------------------
     def start(self) -> None:
         try:
             self.hotkeys.start()
+            log.info("hotkey listener started for %s", "+".join(HOTKEY))
         except Exception as exc:
+            log.exception("hotkey listener failed")
             self.notice.emit("error", f"Couldn't register Ctrl+Alt+Space ({exc}). Try running SuperFlow as administrator.")
         self.prepare_model()
 
@@ -102,7 +105,7 @@ class Controller(QObject):
         if not transcriber.is_downloaded(spec):
             self.download_model()
             return
-        self._set_state(LOADING, f"Loading {spec.label.lower()} model")
+        self._set_state(LOADING, "Loading the speech model")
 
         def work() -> None:
             try:
@@ -141,14 +144,6 @@ class Controller(QObject):
             self._set_state(NO_MODEL, f"The speech model couldn't load ({error}). Download it again from Settings.")
             return
         self._set_state(READY)
-
-    def switch_model(self, model_id: str) -> None:
-        if model_id == self.settings.model:
-            return
-        self.settings.model = model_id
-        self.settings.save()
-        self.transcriber = None
-        self.prepare_model()
 
     # -- microphone -------------------------------------------------------------
     def set_microphone(self, name: str) -> None:

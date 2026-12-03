@@ -53,7 +53,7 @@ This is the model plus the clean-up SuperFlow applies before pasting: filler rem
 - **Size:** a 662 MB download, about 1.1 GB of RAM while running.
 - **License:** CC BY 4.0 (model) and MIT (onnx-asr, ONNX Runtime). See `THIRD_PARTY_NOTICES.md`.
 - **English only.** v3 adds 24 European languages but none of Hindi or Punjabi, and it's less accurate on English. Whisper large-v3-turbo is the candidate if Hindi or Punjabi come back into scope.
-- **Light option:** Whisper small.en (484 MB, about 760 MB RAM) remains available in Settings for low-RAM PCs.
+- **One model, no "light" option.** Whisper small.en was considered as a lighter fallback, but on this CPU it is 6× slower (3.3 s per clip) and less accurate (6.4% WER), for a download only 180 MB smaller. Shipping it would also add about 60 MB to the EXE (CTranslate2 and PyAV).
 
 ## Honest caveats
 

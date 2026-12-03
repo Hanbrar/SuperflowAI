@@ -26,7 +26,6 @@ class ModelSpec:
     id: str
     label: str
     description: str
-    engine: str  # "onnx" (onnx-asr) | "whisper" (faster-whisper)
     repo: str
     files: tuple[str, ...]
     size_mb: int
@@ -37,21 +36,11 @@ MODELS: dict[str, ModelSpec] = {
     "parakeet-v2": ModelSpec(
         id="parakeet-v2",
         label="Accurate",
-        description="NVIDIA Parakeet TDT 0.6B v2. Best accuracy, fast on most PCs.",
-        engine="onnx",
+        description="NVIDIA Parakeet TDT 0.6B v2. English. Runs on your CPU.",
         repo="istupakov/parakeet-tdt-0.6b-v2-onnx",
         files=("config.json", "vocab.txt", "nemo128.onnx", "encoder-model.int8.onnx", "decoder_joint-model.int8.onnx"),
         size_mb=662,
         loader_name="nemo-parakeet-tdt-0.6b-v2",
-    ),
-    "whisper-small-en": ModelSpec(
-        id="whisper-small-en",
-        label="Light",
-        description="OpenAI Whisper small.en. Smaller download, for older PCs.",
-        engine="whisper",
-        repo="Systran/faster-whisper-small.en",
-        files=("config.json", "model.bin", "tokenizer.json", "vocabulary.txt"),
-        size_mb=484,
     ),
 }
 DEFAULT_MODEL = "parakeet-v2"
@@ -158,17 +147,12 @@ class Transcriber:
         with self._lock:
             if self._engine is not None:
                 return
-            path = model_dir(self.spec)
-            if self.spec.engine == "onnx":
-                import onnx_asr
+            import onnx_asr
 
-                self._engine = onnx_asr.load_model(
-                    self.spec.loader_name, path=path, quantization="int8", providers=["CPUExecutionProvider"]
-                )
-            else:
-                from faster_whisper import WhisperModel
-
-                self._engine = WhisperModel(str(path), device="cpu", compute_type="int8")
+            self._engine = onnx_asr.load_model(
+                self.spec.loader_name, path=model_dir(self.spec), quantization="int8",
+                providers=["CPUExecutionProvider"],
+            )
         # Warm-up so the first real dictation is not slower than the rest.
         self.transcribe(np.zeros(config.SAMPLE_RATE // 2, dtype=np.float32))
 
@@ -177,12 +161,6 @@ class Transcriber:
             raise RuntimeError("Model is not loaded yet.")
         audio = np.asarray(audio, dtype=np.float32)
         with self._lock:
-            if self.spec.engine == "onnx":
-                parts = [str(self._engine.recognize(c, sample_rate=config.SAMPLE_RATE)).strip()
-                         for c in split_long(audio)]
-                return " ".join(p for p in parts if p)
-            segments, _ = self._engine.transcribe(
-                audio, language="en", beam_size=5, vad_filter=True,
-                condition_on_previous_text=False, without_timestamps=True,
-            )
-            return " ".join(s.text.strip() for s in segments).strip()
+            parts = [str(self._engine.recognize(c, sample_rate=config.SAMPLE_RATE)).strip()
+                     for c in split_long(audio)]
+            return " ".join(p for p in parts if p)

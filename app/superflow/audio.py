@@ -178,10 +178,12 @@ class Recorder:
 
     def _start_fake(self, path: Path) -> None:
         """Dev/testing: stream a WAV file as if it were the microphone, in real time."""
-        import soundfile as sf
+        import wave
 
-        data, rate = sf.read(path, dtype="float32", always_2d=True)
-        data = data.mean(axis=1)
+        with wave.open(str(path), "rb") as w:  # 16-bit PCM test clips; stdlib only, works in the EXE
+            rate, channels = w.getframerate(), w.getnchannels()
+            raw = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2")
+        data = (raw.reshape(-1, channels).mean(axis=1) / 32768.0).astype(np.float32)
         self._rate = rate
         self._fake_stop.clear()
 

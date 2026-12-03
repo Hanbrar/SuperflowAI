@@ -17,3 +17,5 @@ dist/
 Thumbs.db
 
 .bench/
+.venv-gpu/
+.venv-build/

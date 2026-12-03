@@ -1,9 +1,10 @@
 param(
-    [switch]$SkipInstall
+    [switch]$SkipInstall,
+    [string]$Python = ""
 )
 
 $ErrorActionPreference = "Stop"
-$python = if (Test-Path ".\.venv\Scripts\python.exe") { ".\.venv\Scripts\python.exe" } else { "python" }
+$python = if ($Python) { $Python } elseif (Test-Path ".\.venv\Scripts\python.exe") { ".\.venv\Scripts\python.exe" } else { "python" }
 
 if (-not $SkipInstall) {
     & $python -m pip install --upgrade pip
@@ -22,11 +23,16 @@ if (-not $SkipInstall) {
     --paths app `
     --add-data "app/assets;app/assets" `
     --collect-data onnx_asr `
-    --collect-data faster_whisper `
+    --copy-metadata onnx-asr `
+    --copy-metadata onnxruntime `
     --exclude-module tkinter `
     --exclude-module matplotlib `
     --exclude-module PIL `
     --exclude-module pytest `
+    --exclude-module pyarrow `
+    --exclude-module hf_xet `
+    --exclude-module faster_whisper `
+    --exclude-module av `
     app\main.py
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 
