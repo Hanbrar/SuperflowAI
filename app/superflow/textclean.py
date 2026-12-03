@@ -9,6 +9,17 @@ _SPACE_BEFORE_PUNCT = re.compile(r"\s+([,.;:!?])")
 _MULTI_SPACE = re.compile(r"[ \t]{2,}")
 _DOUBLE_COMMA = re.compile(r",\s*,+")
 _LEADING_PUNCT = re.compile(r"^[\s,.;:]+")
+# Parakeet writes clock times European-style ("at 2.30"). Only convert when it is clearly a
+# time: after "at"/"by"/"until"/"from"/"around" or before am/pm, so prices and decimals stay.
+_TIME_AFTER_WORD = re.compile(
+    r"(?i)\b(at|by|until|till|from|around|before|after)\s+(\d{1,2})\.([0-5]\d)\b(?!\.\d)"
+)
+_TIME_BEFORE_AMPM = re.compile(r"(?i)(?<![\d.$])\b(\d{1,2})\.([0-5]\d)\s?([ap])\.?m\.?(?![a-z])")
+
+
+def fix_times(text: str) -> str:
+    text = _TIME_AFTER_WORD.sub(lambda m: f"{m.group(1)} {m.group(2)}:{m.group(3)}", text)
+    return _TIME_BEFORE_AMPM.sub(lambda m: f"{m.group(1)}:{m.group(2)} {m.group(3).lower()}m", text)
 
 
 def apply_dictionary(text: str, words: list[tuple[str, str]]) -> str:
@@ -27,6 +38,7 @@ def clean_text(text: str, *, remove_fillers: bool = True, dictionary: list[tuple
         return ""
     if remove_fillers:
         text = _FILLERS.sub("", text)
+    text = fix_times(text)
     if dictionary:
         text = apply_dictionary(text, dictionary)
     text = _DOUBLE_COMMA.sub(",", text)

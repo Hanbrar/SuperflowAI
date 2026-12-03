@@ -27,3 +27,11 @@ def test_dictionary_whole_words_case_insensitive():
 def test_empty():
     assert clean_text("   ") == ""
     assert clean_text("um uh") == ""
+
+
+def test_clock_times_but_not_prices():
+    assert clean_text("Let's meet at 2.30 because I'm busy.") == "Let's meet at 2:30 because I'm busy."
+    assert clean_text("My flight lands at 7.15, dinner at 8.") == "My flight lands at 7:15, dinner at 8."
+    assert clean_text("The call is 9.45 pm tonight.") == "The call is 9:45 pm tonight."
+    assert clean_text("It costs $2.30 and grew 3.75 percent.") == "It costs $2.30 and grew 3.75 percent."
+    assert clean_text("Version 1.10 is out at 3.14.15 hours.") == "Version 1.10 is out at 3.14.15 hours."

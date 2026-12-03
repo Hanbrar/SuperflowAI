@@ -23,6 +23,24 @@ from . import config
 
 SCHEMA_VERSION = 1
 
+# v1.0.6 steered the old model with a fixed prompt of these words. The new model has no
+# prompt, so new installs start with the same vocabulary as editable dictionary entries.
+DEFAULT_DICTIONARY = [
+    ("Py Installer", "PyInstaller"),
+    ("Pi Installer", "PyInstaller"),
+    ("Versal", "Vercel"),
+    ("Get Hub", "GitHub"),
+    ("Git Hub", "GitHub"),
+    ("Chat GPT", "ChatGPT"),
+    ("Open AI", "OpenAI"),
+    ("Next JS", "Next.js"),
+    ("Next.JS", "Next.js"),
+    ("VS code", "VS Code"),
+    ("Super Flow", "SuperFlow"),
+    ("Type Script", "TypeScript"),
+    ("Java Script", "JavaScript"),
+]
+
 _MIGRATIONS: dict[int, str] = {
     1: """
     CREATE TABLE IF NOT EXISTS entries (
@@ -94,6 +112,10 @@ class Store:
                 try:
                     for stmt in filter(str.strip, _MIGRATIONS[version].split(";")):
                         self._db.execute(stmt)
+                    if version == 1:
+                        for heard, write in DEFAULT_DICTIONARY:
+                            self._db.execute(
+                                "INSERT OR IGNORE INTO dictionary (heard, write) VALUES (?, ?)", (heard, write))
                     self._db.execute(f"PRAGMA user_version={version}")
                     self._db.execute("COMMIT")
                 except Exception:

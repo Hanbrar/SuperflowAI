@@ -59,9 +59,10 @@ def test_dictionary_crud(tmp_path):
     s.set_word("get hub", "GitHub")
     s.set_word("Get Hub", "GitHub!")  # same word, case-insensitive -> update
     words = s.dictionary()
-    assert len(words) == 1 and words[0][2] == "GitHub!"
-    s.delete_word(words[0][0])
-    assert s.dictionary() == []
+    mine = [w for w in words if w[1].lower() == "get hub"]
+    assert len(mine) == 1 and mine[0][2] == "GitHub!"
+    s.delete_word(mine[0][0])
+    assert all(h != "get hub" for _, h, _ in s.dictionary())
 
 
 def test_settings_roundtrip_keeps_unknown_keys(tmp_path):
@@ -90,3 +91,13 @@ def test_legacy_session_pdf_is_copied_not_moved(tmp_path):
     assert out is not None and out.read_bytes() == b"%PDF-1.4 test"
     assert pdf.exists()
     assert storage.recover_legacy_session(tmp_path / "data", legacy) is None  # only once
+
+
+def test_new_database_gets_default_dictionary_once(tmp_path):
+    s = storage.Store(tmp_path / "h.sqlite3")
+    words = {h: w for _, h, w in s.dictionary()}
+    assert words["Py Installer"] == "PyInstaller"
+    s.delete_word(next(i for i, h, _ in s.dictionary() if h == "Versal"))
+    s.close()
+    s2 = storage.Store(tmp_path / "h.sqlite3")  # reopening must not re-add deleted defaults
+    assert "Versal" not in {h for _, h, _ in s2.dictionary()}

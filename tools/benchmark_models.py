@@ -28,8 +28,16 @@ CLIPS = BENCH / "clips"
 RESULTS = BENCH / "results.json"
 PER_SET = 20
 
+V106_PROMPT = (
+    "GitHub, Vercel, SuperFlow, PyInstaller, Whisper, API, VS Code, ChatGPT, Claude, OpenAI, Anthropic, "
+    "Python, JavaScript, TypeScript, React, Next.js, vibe coding, pull request, commit, deploy, repo, "
+    "Ctrl, Alt, Space, hotkey, transcribe, dictation."
+)
+
 MODELS = {
-    "tiny.en (current)": ("whisper", "tiny.en", {}),
+    # exactly what v1.0.6 ships: tiny.en, greedy, no VAD, fixed vocabulary prompt
+    "tiny.en as shipped in v1.0.6": ("whisper", "tiny.en", {"beam_size": 1, "vad_filter": False, "initial_prompt": V106_PROMPT}),
+    "tiny.en, beam 5 + VAD": ("whisper", "tiny.en", {}),
     "small.en int8": ("whisper", "small.en", {}),
     "distil-large-v3.5 int8": ("whisper", "distil-large-v3.5", {}),
     "large-v3-turbo int8": ("whisper", "large-v3-turbo", {}),
@@ -144,9 +152,18 @@ def _worker(label: str, device: str) -> None:
     import psutil
     import soundfile as sf
 
-    kind, name, _ = MODELS[label]
+    kind, name, opts = MODELS[label]
     manifest = json.loads((BENCH / "manifest.json").read_text(encoding="utf-8"))
     proc = psutil.Process()
+
+    if device == "cuda":
+        # CUDA libraries installed with pip (nvidia-cublas-cu12, nvidia-cudnn-cu12)
+        import site
+
+        for sp in site.getsitepackages():
+            for dll_dir in Path(sp, "nvidia").glob("*/bin"):
+                os.add_dll_directory(str(dll_dir))
+                os.environ["PATH"] = str(dll_dir) + os.pathsep + os.environ["PATH"]
 
     t0 = time.perf_counter()
     if kind == "whisper":
@@ -158,9 +175,9 @@ def _worker(label: str, device: str) -> None:
             model = WhisperModel(name, device="cpu", compute_type="int8")
 
         def transcribe(audio):
+            kw = {"beam_size": 5, "vad_filter": True, **opts}
             segs, _ = model.transcribe(
-                audio, language="en", beam_size=5, vad_filter=True,
-                condition_on_previous_text=False, without_timestamps=True,
+                audio, language="en", condition_on_previous_text=False, without_timestamps=True, **kw,
             )
             return " ".join(s.text.strip() for s in segs).strip()
     else:
