@@ -3,173 +3,105 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Super Flow | Free Voice Dictation for Windows</title>
-  <meta name="description" content="Free and open-source Windows voice dictation in public beta. Hold Ctrl + Alt + Space and talk.">
-  <link rel="icon" type="image/png" href="favicon.png?v=20260308-5">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20260308-4">
+  <title>SuperFlow: hold a key, talk, and it types. Free dictation for Windows.</title>
+  <meta name="description" content="Hold Ctrl + Alt + Space, talk, let go. SuperFlow types what you said into any app on your Windows PC. Runs locally, works offline, free and open source.">
+  <meta property="og:title" content="SuperFlow: hold a key, talk, and it types">
+  <meta property="og:description" content="Free, open-source dictation for Windows that runs on your own PC.">
+  <meta property="og:image" content="assets/og.png">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/PixelifySans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=20261203">
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-  <div class="ambience ambience-a"></div>
-  <div class="ambience ambience-b"></div>
+  <a class="skip" href="#main">Skip to content</a>
 
-  <main class="shell">
-    <header class="topbar">
-      <a class="brand" href="#home">
-        <img src="logo_web.png" alt="Super Flow logo">
-      </a>
-      <nav class="tabs">
-        <a href="https://github.com/Hanbrar/SuperflowAI">GitHub</a>
-        <a href="https://github.com/Hanbrar/SuperflowAI/releases/latest/download/SuperFlow.exe">Download</a>
-      </nav>
-    </header>
-
-    <section id="home" class="hero">
-      <p class="eyebrow">Free &amp; Open Source</p>
-      <h1>Hold Ctrl + Alt + Space and talk.</h1>
-      <p class="lead">Simple, fast, private voice dictation that feels instant. Super Flow transcribes and pastes directly where your cursor is.</p>
-      <p class="trial-note">Public beta: we are testing product fit and shipping rapid updates based on feedback.</p>
-
-      <div class="flags">
-        <span>Public Beta</span>
-        <span>Currently Free</span>
-        <span>English Only (for now)</span>
-        <span>Open Source</span>
-        <span>Whisper Mode</span>
-      </div>
-
-      <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/Hanbrar/SuperflowAI/releases/latest/download/SuperFlow.exe">Download Windows App</a>
-        <a class="btn mac" href="https://github.com/Hanbrar/SuperflowAI/releases/latest/download/SuperFlow-Mac.zip">Download Mac App</a>
-        <a class="btn ghost" href="https://github.com/Hanbrar/SuperflowAI">GitHub</a>
-      </div>
-    </section>
-
-    <section class="focus" aria-label="Optimized workflows">
-      <div class="focus-card">
-        <p class="focus-eyebrow">Optimized for</p>
-        <h2>Gmail, X posts, and vibe coding.</h2>
-        <p class="focus-copy">Super Flow is tuned for fast writing loops where you want to explain ideas clearly, ship faster, and stay in flow.</p>
-        <div class="focus-grid">
-          <article class="focus-item">
-            <img class="focus-icon" src="gmail.png?v=20260308-3" alt="Gmail logo" width="28" height="28">
-            <span>Gmail</span>
-          </article>
-          <article class="focus-item">
-            <img class="focus-icon" src="x.png?v=20260308-3" alt="X logo" width="28" height="28">
-            <span>X posts</span>
-          </article>
-          <article class="focus-item">
-            <div class="focus-icon-pair" aria-label="GPT and Claude logos">
-              <span class="focus-icon-crop">
-                <img class="focus-icon focus-icon-gpt" src="gpt.png?v=20260308-3" alt="GPT logo" width="28" height="28">
-              </span>
-              <img class="focus-icon focus-icon-claude" src="claude.png?v=20260308-3" alt="Claude logo" width="28" height="28">
-            </div>
-            <span>Vibe coding</span>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="why" aria-label="Why use SuperFlow AI">
-      <div class="why-card">
-        <p class="why-eyebrow">Why use SuperFlow AI</p>
-        <div class="wpm-compare">
-          <p class="wpm-item">
-            <span class="wpm-label">Average writing speed</span>
-            <span class="wpm-metric">
-              <strong id="avgWpm" data-target="50">50</strong>
-              <span>WPM</span>
-            </span>
-          </p>
-          <p class="wpm-arrow" aria-hidden="true">&rarr;</p>
-          <p class="wpm-item">
-            <span class="wpm-label">SuperFlow speaking speed</span>
-            <span class="wpm-metric">
-              <strong id="voiceWpm" data-target="200">200+</strong>
-              <span>WPM</span>
-            </span>
-          </p>
-        </div>
-        <p class="why-copy">You can explain ideas faster with your voice than with traditional typing.</p>
-      </div>
-    </section>
-
-    <section id="features" class="features">
-      <article class="feature-card">
-        <h2>Fast Dictation</h2>
-        <p>Low-latency voice-to-text tuned for coding, email, and fast writing flow.</p>
-      </article>
-      <article class="feature-card">
-        <h2>Your Data, Your Control</h2>
-        <p>Your session stays in your control. Export your transcript PDF when you want, then end the session.</p>
-      </article>
-      <article class="feature-card">
-        <h2>Free To Use</h2>
-        <p>Core dictation is completely free right now with no required subscription.</p>
-      </article>
-    </section>
-
-    <footer class="footer">
-      <p>made by Hanryck Brar</p>
+  <header class="top">
+    <a class="brand" href="#" aria-label="SuperFlow home">
+      <img src="assets/fox.png" alt="" width="40" height="35">
+      <span>SuperFlow</span>
+    </a>
+    <nav aria-label="Main">
       <a href="https://github.com/Hanbrar/SuperflowAI">GitHub</a>
-      <a href="https://x.com/ItsHB17">X</a>
-    </footer>
+      <a class="nav-download" href="https://github.com/Hanbrar/SuperflowAI/releases/latest/download/SuperFlow.exe">Download</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>
+          <span class="line">Hold <span class="keys"><kbd class="key">Ctrl</kbd><kbd class="key">Alt</kbd><kbd class="key key-wide">Space</kbd></span></span>
+          <span class="line">Talk. Let go.</span>
+        </h1>
+        <p class="lead">SuperFlow types what you said into whatever app you're in. It runs on your own PC, so it works offline and your words stay with you.</p>
+
+        <div class="cta">
+          <a class="button" href="https://github.com/Hanbrar/SuperflowAI/releases/latest/download/SuperFlow.exe">
+            <svg aria-hidden="true" viewBox="0 0 12 12" shape-rendering="crispEdges"><path d="M5 0h2v7H5zM2 4h1v1H2zM9 4h1v1H9zM2 5h2v1H2zM8 5h2v1H8zM3 6h6v1H3zM4 7h4v1H4zM5 8h2v1H5zM0 10h1v1H0zM11 10h1v1h-1zM0 11h12v1H0z"/></svg>
+            Download for Windows
+          </a>
+          <p class="cta-note">Free. Windows 10 and 11. Downloads a 662&nbsp;MB speech model the first time it opens.</p>
+          <p class="cta-note"><a href="https://github.com/Hanbrar/SuperflowAI/releases/latest/download/SuperFlow-Mac.zip">Mac version</a> (older, not yet redesigned)</p>
+        </div>
+      </div>
+
+      <div class="demo" aria-label="Demo: dictating into a message">
+        <img class="demo-fox" src="assets/fox.png" alt="SuperFlow's fennec fox mascot" width="200" height="175">
+        <div class="demo-window">
+          <div class="demo-bar"><span>New message</span></div>
+          <div class="demo-field">
+            <p class="demo-to">To: Sam</p>
+            <p class="demo-text"><span id="demoText">Hey Sam, the new build is ready. Can you try the export before Friday?</span><span class="caret" aria-hidden="true"></span></p>
+          </div>
+        </div>
+        <div class="pill" id="pill" aria-hidden="true">
+          <span class="pill-dot"></span>
+          <span class="bars" id="bars"></span>
+          <span class="pill-time" id="pillTime">0:00</span>
+        </div>
+        <p class="demo-hint" id="demoHint">Try it: press and hold <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd></p>
+      </div>
+    </section>
+
+    <section class="steps" aria-labelledby="how">
+      <h2 id="how">How it works</h2>
+      <ol>
+        <li><strong>Click where you want to type.</strong> An email, a chat, a doc, your code editor. Any app.</li>
+        <li><strong>Hold Ctrl + Alt + Space and talk.</strong> A small bar at the bottom of the screen shows it's listening.</li>
+        <li><strong>Let go.</strong> Your words are written out, cleaned up and pasted at the cursor.</li>
+      </ol>
+    </section>
+
+    <section class="facts" aria-labelledby="local">
+      <h2 id="local">Yours, on your PC</h2>
+      <dl>
+        <div><dt>No account</dt><dd>Download it, open it, talk. There's nothing to sign up for.</dd></div>
+        <div><dt>Works offline</dt><dd>The speech model runs on your computer. After the first download, no internet is needed.</dd></div>
+        <div><dt>Every transcript saved</dt><dd>Search your history, copy anything back, and export it as PDF, text, Markdown or JSON. It's all stored only on your PC.</dd></div>
+        <div><dt>Gets your words right</dt><dd>Add names and terms to your dictionary and SuperFlow writes them the way you spell them.</dd></div>
+        <div><dt>Keeps your clipboard</dt><dd>After it pastes, whatever you had copied is put back.</dd></div>
+      </dl>
+    </section>
+
+    <section class="inside" aria-labelledby="inside">
+      <h2 id="inside">What's inside</h2>
+      <p>SuperFlow uses NVIDIA's Parakeet TDT 0.6B v2 speech model, running locally through ONNX Runtime. It understands English for now.</p>
+      <p>It's free and open source under the MIT license. <a href="https://github.com/Hanbrar/SuperflowAI">Read the code on GitHub</a>.</p>
+      <a class="button button-ghost" href="https://github.com/Hanbrar/SuperflowAI/releases/latest/download/SuperFlow.exe">Download for Windows</a>
+    </section>
   </main>
 
-  <script>
-    (() => {
-      const section = document.querySelector('.why');
-      if (!section) return;
+  <footer class="foot">
+    <img src="assets/fox.png" alt="" width="28" height="25">
+    <p>Made by Hanryck Brar.</p>
+    <a href="https://github.com/Hanbrar/SuperflowAI">GitHub</a>
+    <a href="https://x.com/ItsHB17">X</a>
+  </footer>
 
-      const avgEl = document.getElementById('avgWpm');
-      const voiceEl = document.getElementById('voiceWpm');
-      if (!avgEl || !voiceEl) return;
-
-      let hasPlayed = false;
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      const animateCounter = (el, target, duration, suffix = '') =>
-        new Promise((resolve) => {
-          const startTime = performance.now();
-          const from = 0;
-          const step = (now) => {
-            const progress = Math.min((now - startTime) / duration, 1);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            const value = Math.round(from + (target - from) * eased);
-            el.textContent = `${value}${suffix}`;
-            if (progress < 1) requestAnimationFrame(step);
-            else resolve();
-          };
-          requestAnimationFrame(step);
-        });
-
-      const run = async () => {
-        if (hasPlayed) return;
-        hasPlayed = true;
-        section.classList.add('active');
-        if (reducedMotion) {
-          avgEl.textContent = `${avgEl.dataset.target}`;
-          voiceEl.textContent = `${voiceEl.dataset.target}+`;
-          return;
-        }
-        await animateCounter(avgEl, Number(avgEl.dataset.target), 850);
-        await animateCounter(voiceEl, Number(voiceEl.dataset.target), 950, '+');
-      };
-
-      const observer = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          run();
-          observer.disconnect();
-        }
-      }, { threshold: 0.35 });
-
-      observer.observe(section);
-    })();
-  </script>
+  <script src="demo.js?v=20261203" defer></script>
 </body>
 </html>
