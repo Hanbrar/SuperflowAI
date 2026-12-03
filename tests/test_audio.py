@@ -31,3 +31,17 @@ def test_trim_silence_keeps_speech_with_padding():
 
 def test_trim_silence_all_silent():
     assert trim_silence(np.zeros(16000, dtype=np.float32)).size == 0
+
+
+def test_split_long_keeps_all_samples_and_cuts_in_silence():
+    from superflow.transcriber import split_long
+
+    sr = 16000
+    rng = np.random.default_rng(1)
+    speech = rng.normal(0, 0.2, 95 * sr).astype(np.float32)
+    speech[31 * sr : 31 * sr + 4000] = 0  # a pause near the 30 s mark
+    chunks = split_long(speech)
+    assert sum(c.size for c in chunks) == speech.size
+    assert len(chunks) == 3
+    assert 31 * sr <= chunks[0].size <= 31 * sr + 4000
+    assert split_long(speech[: 20 * sr])[0].size == 20 * sr

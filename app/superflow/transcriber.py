@@ -120,6 +120,28 @@ def delete(spec: ModelSpec) -> None:
     shutil.rmtree(model_dir(spec), ignore_errors=True)
 
 
+def split_long(audio: np.ndarray, rate: int = config.SAMPLE_RATE, target_s: float = 30.0,
+               window_s: float = 6.0, max_s: float = 40.0) -> list[np.ndarray]:
+    """Split long recordings into ~30 s chunks, cutting at the quietest 20 ms
+    within a few seconds of each boundary so words are not cut in half."""
+    if audio.size <= max_s * rate:
+        return [audio]
+    frame = rate // 50
+    chunks: list[np.ndarray] = []
+    start = 0
+    while audio.size - start > max_s * rate:
+        lo = start + int((target_s - window_s) * rate)
+        hi = start + int((target_s + window_s) * rate)
+        seg = audio[lo:hi]
+        n = seg.size // frame
+        energy = (seg[: n * frame].reshape(n, frame) ** 2).mean(axis=1)
+        cut = lo + int(np.argmin(energy)) * frame + frame // 2
+        chunks.append(audio[start:cut])
+        start = cut
+    chunks.append(audio[start:])
+    return chunks
+
+
 class Transcriber:
     """Loads one model and turns 16 kHz mono audio into text."""
 
@@ -156,7 +178,9 @@ class Transcriber:
         audio = np.asarray(audio, dtype=np.float32)
         with self._lock:
             if self.spec.engine == "onnx":
-                return str(self._engine.recognize(audio, sample_rate=config.SAMPLE_RATE)).strip()
+                parts = [str(self._engine.recognize(c, sample_rate=config.SAMPLE_RATE)).strip()
+                         for c in split_long(audio)]
+                return " ".join(p for p in parts if p)
             segments, _ = self._engine.transcribe(
                 audio, language="en", beam_size=5, vad_filter=True,
                 condition_on_previous_text=False, without_timestamps=True,
