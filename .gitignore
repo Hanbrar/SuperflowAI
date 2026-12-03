@@ -16,3 +16,4 @@ dist/
 *.tmp
 Thumbs.db
 
+.bench/
