@@ -39,6 +39,12 @@ Nothing is sent anywhere. The only network calls are the one-time model download
 
 `tools/benchmark_models.py` compares local models on the same English clips. The results are in [docs/model-benchmark.md](docs/model-benchmark.md).
 
+## Troubleshooting
+
+- **Ctrl+Alt+Space opens another app.** Some apps use the same shortcut. For example, the Claude desktop app's Quick Entry box uses Ctrl+Alt+Space on Windows, and it takes focus, so the text gets pasted there. Change or turn off that app's shortcut.
+- **Nothing happens when you hold the keys.** Check that SuperFlow is in the tray and not paused. Some apps running as administrator only accept input from apps that are also run as administrator.
+- **Something else.** `%APPDATA%\SuperFlow\superflow.log` shows what happened. Include it when you open an issue.
+
 ## Run from source (Windows)
 
 ```powershell
