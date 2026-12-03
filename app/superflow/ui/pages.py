@@ -670,7 +670,7 @@ class SettingsPage(Page):
             self.mic.setEnabled(True)
             current = audio.find_microphone(self.ctrl.settings.microphone)
             for i, m in enumerate(self.mics):
-                self.mic.addItem(m.name + ("  (default)" if m.is_default else ""))
+                self.mic.addItem(m.name)
                 self.mic.setItemData(i, m.name, Qt.ItemDataRole.ToolTipRole)
                 if current and m.name == current.name:
                     self.mic.setCurrentIndex(i)
@@ -701,6 +701,9 @@ class SettingsPage(Page):
 
     # model
     def _redownload(self) -> None:
+        if not transcriber.is_downloaded(self.ctrl.spec):
+            self.ctrl.download_model()
+            return
         if confirm(self, "Download again", "Delete the downloaded speech model and download it again "
                    f"({self.ctrl.spec.size_mb} MB)? Use this if dictation stopped working.", "Download again"):
             transcriber.delete(self.ctrl.spec)
@@ -716,6 +719,7 @@ class SettingsPage(Page):
             self.model_state.setText(f"Downloaded, {spec.size_mb} MB on disk")
         else:
             self.model_state.setText(f"Not downloaded yet, {spec.size_mb} MB")
+        self.model_redownload.setText("Download again" if transcriber.is_downloaded(spec) else "Download")
         self.model_redownload.setEnabled(self.ctrl.state not in (c.DOWNLOADING, c.LOADING, c.RECORDING, c.TRANSCRIBING))
 
     def _on_progress(self, done: int, total: int) -> None:
