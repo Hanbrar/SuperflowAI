@@ -14,7 +14,6 @@ from PySide6.QtGui import QColor, QCursor, QFont, QGuiApplication, QPainter
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from .. import controller as c
-from ..config import HOTKEY_LABEL
 from . import theme
 from .widgets import KeyCap, Square, Waveform
 
@@ -105,7 +104,7 @@ class Overlay(QWidget):
             fl.addWidget(self.timer_label)
             fl.addWidget(self.msg, 1)
             fl.addStretch(0)
-            stop_key = "Release" if self.ctrl.settings.activation == "hold" else HOTKEY_LABEL
+            stop_key = "Release" if self.ctrl.settings.activation == "hold" else self.ctrl.hotkey_label()
             self.hints = QWidget()
             hl = QHBoxLayout(self.hints)
             hl.setContentsMargins(0, 0, 0, 0)
@@ -158,9 +157,11 @@ class Overlay(QWidget):
     def _show(self) -> None:
         if self.ctrl.settings.overlay == "off":
             return
-        if self.view != self.ctrl.settings.overlay:
+        layout_key = (self.ctrl.settings.overlay, self.ctrl.settings.activation, self.ctrl.hotkey_label())
+        if layout_key != getattr(self, "_layout_key", None):
             self.view = self.ctrl.settings.overlay
             self._build()
+            self._layout_key = layout_key
         self._place()
         if not self.isVisible():
             self.show()

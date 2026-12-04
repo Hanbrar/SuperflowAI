@@ -13,7 +13,8 @@ import numpy as np
 from PySide6.QtCore import QObject, Signal, Slot
 
 from . import audio, transcriber
-from .config import HOTKEY, SAMPLE_RATE
+from . import shortcut
+from .config import FORCED_HOTKEY, SAMPLE_RATE
 from .hotkeys import HotkeyListener
 from .paste import Paster
 from .storage import Entry, Settings, Store
@@ -36,6 +37,7 @@ class Controller(QObject):
     download_progress = Signal(int, int)  # bytes done, total
     entry_added = Signal(object)  # Entry
     entries_changed = Signal()
+    shortcut_changed = Signal()
 
     # internal: hotkey thread -> main thread
     _hk_start = Signal()
@@ -61,6 +63,7 @@ class Controller(QObject):
             on_stop=self._hk_stop.emit,
             on_cancel=self._hk_cancel.emit,
             mode=lambda: self.settings.activation,
+            keys=self.hotkey,
         )
         self._hk_start.connect(self.start_recording)
         self._hk_stop.connect(self.stop_recording)
@@ -74,10 +77,11 @@ class Controller(QObject):
     def start(self) -> None:
         try:
             self.hotkeys.start()
-            log.info("hotkey listener started for %s", "+".join(HOTKEY))
+            log.info("hotkey listener started for %s", shortcut.label(self.hotkey()))
         except Exception as exc:
             log.exception("hotkey listener failed")
-            self.notice.emit("error", f"Couldn't register Ctrl+Alt+Space ({exc}). Try running SuperFlow as administrator.")
+            self.notice.emit("error", f"Couldn't register {self.hotkey_label()} ({exc}). "
+                             "Try running SuperFlow as administrator.")
         self.prepare_model()
 
     def shutdown(self) -> None:
@@ -144,6 +148,28 @@ class Controller(QObject):
             self._set_state(NO_MODEL, f"The speech model couldn't load ({error}). Download it again from Settings.")
             return
         self._set_state(READY)
+
+    # -- shortcut ---------------------------------------------------------------
+    def hotkey(self) -> tuple[str, ...]:
+        if FORCED_HOTKEY:
+            return shortcut.parse(FORCED_HOTKEY)
+        keys = shortcut.parse(self.settings.hotkey)
+        return keys if not shortcut.validate(keys) else shortcut.DEFAULT
+
+    def hotkey_label(self) -> str:
+        return shortcut.label(self.hotkey())
+
+    def set_hotkey(self, keys) -> str:
+        """Save a new shortcut. Returns an error message, or "" when saved."""
+        keys = shortcut.parse(keys)
+        error = shortcut.validate(keys)
+        if error:
+            return error
+        self.settings.hotkey = list(keys)
+        self.settings.save()
+        log.info("shortcut changed to %s", shortcut.label(keys))
+        self.shortcut_changed.emit()
+        return ""
 
     # -- microphone -------------------------------------------------------------
     def set_microphone(self, name: str) -> None:

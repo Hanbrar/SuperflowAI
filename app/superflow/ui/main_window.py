@@ -73,6 +73,7 @@ class MainWindow(QMainWindow):
         self.history.export_requested.connect(self.open_export)
         self.settings_page.check_updates.connect(lambda: self.check_updates(user=True))
         self._update_result.connect(self._on_update_result)
+        ctrl.shortcut_changed.connect(lambda: self._tray_tip())
         self._tray()
         self.go(0)
         QTimer.singleShot(2500, lambda: self.check_updates(user=False))
@@ -176,11 +177,11 @@ class MainWindow(QMainWindow):
     # -- tray -----------------------------------------------------------------------
     def _tray(self) -> None:
         self.tray = QSystemTrayIcon(QIcon(str(config.asset("brand/fox-64.png"))), self)
-        self.tray.setToolTip("SuperFlow. Hold Ctrl+Alt+Space to dictate.")
+        self._tray_tip()
         menu = QMenu()
         open_ = QAction("Open SuperFlow", menu)
         open_.triggered.connect(self.bring_to_front)
-        self.pause = QAction("Pause Ctrl+Alt+Space", menu)
+        self.pause = QAction("Pause the shortcut", menu)
         self.pause.setCheckable(True)
         self.pause.toggled.connect(self._pause)
         quit_ = QAction("Quit SuperFlow", menu)
@@ -197,7 +198,11 @@ class MainWindow(QMainWindow):
 
     def _pause(self, on: bool) -> None:
         self.ctrl.hotkeys.paused = on
-        self.tray.setToolTip("SuperFlow is paused." if on else "SuperFlow. Hold Ctrl+Alt+Space to dictate.")
+        self._tray_tip()
+
+    def _tray_tip(self) -> None:
+        paused = self.ctrl.hotkeys.paused
+        self.tray.setToolTip("SuperFlow is paused." if paused else f"SuperFlow. Hold {self.ctrl.hotkey_label()} to dictate.")
 
     def bring_to_front(self) -> None:
         self.showNormal()
@@ -222,7 +227,7 @@ class MainWindow(QMainWindow):
         if not self.ctrl.settings.tray_notice_shown:
             self.tray.showMessage(
                 "SuperFlow is still running",
-                "Ctrl+Alt+Space works from any app. Quit from the tray icon.",
+                f"{self.ctrl.hotkey_label()} works from any app. Quit from the tray icon.",
                 QSystemTrayIcon.MessageIcon.Information, 5000,
             )
             self.ctrl.settings.tray_notice_shown = True

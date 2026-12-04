@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  Hold <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd>, talk, let go. SuperFlow types what you said into whatever app you're in.<br>
+  Hold <kbd>Ctrl</kbd> <kbd>Win</kbd>, talk, let go. SuperFlow types what you said into whatever app you're in.<br>
   Free, open source, and it runs on your own Windows PC.
 </p>
 
@@ -15,7 +15,7 @@
 
 ## What it does
 
-- **Global hotkey.** Hold Ctrl+Alt+Space to talk and release to finish, or switch to toggle mode. Esc cancels.
+- **Global shortcut.** Hold Ctrl+Win to talk and let go to finish, or switch to toggle mode. Esc cancels. Change the shortcut in Settings (press the keys you want).
 - **Pastes at your cursor.** Afterwards your clipboard is put back the way it was.
 - **Runs locally.** The speech model (NVIDIA Parakeet TDT 0.6B v2, 662 MB) downloads once on first launch, then everything works offline. English only for now.
 - **Every transcript is saved** on your PC. You can search it, copy from it and delete entries.
@@ -41,7 +41,7 @@ Nothing is sent anywhere. The only network calls are the one-time model download
 
 ## Troubleshooting
 
-- **Ctrl+Alt+Space opens another app.** Some apps use the same shortcut. For example, the Claude desktop app's Quick Entry box uses Ctrl+Alt+Space on Windows, and it takes focus, so the text gets pasted there. Change or turn off that app's shortcut.
+- **The shortcut opens another app.** If another app uses the same keys, it can take focus and the text gets pasted there. For example, the Claude desktop app's Quick Entry uses Ctrl+Alt+Space, which is why SuperFlow 1.2 moved to Ctrl+Win. Pick a different shortcut in Settings, or change the other app's.
 - **Nothing happens when you hold the keys.** Check that SuperFlow is in the tray and not paused. Some apps running as administrator only accept input from apps that are also run as administrator.
 - **Something else.** `%APPDATA%\SuperFlow\superflow.log` shows what happened. Include it when you open an issue.
 

@@ -240,6 +240,7 @@ class Store:
 class Settings:
     microphone: str = ""  # device name; empty = system default
     model: str = "parakeet-v2"
+    hotkey: list = field(default_factory=lambda: ["ctrl", "windows"])  # dictation shortcut
     activation: str = "hold"  # "hold" | "toggle"
     overlay: str = "mini"  # "large" | "mini" | "off"
     remove_fillers: bool = True

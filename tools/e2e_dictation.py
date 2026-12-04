@@ -5,7 +5,7 @@
 Starts SuperFlow with a throwaway data folder and SUPERFLOW_FAKE_MIC=<wav> (the WAV is streamed
 in real time as if it were the microphone). Opens a TEST-OWNED text box (tools/e2e_target.py),
 never one of the user's apps. Keys are only sent while that box is the foreground window.
-Then it presses Ctrl+Alt+Space, releases, and reads what was pasted.
+Then it presses the shortcut (default Ctrl+Win), releases, and reads what was pasted.
 Also checks that the clipboard is restored and the transcript was saved.
 """
 
@@ -106,7 +106,7 @@ def main() -> int:
     import soundfile as sf
 
     args = sys.argv[1:]
-    hotkey = os.environ.get("SUPERFLOW_HOTKEY", "ctrl+alt+space").split("+")
+    hotkey = os.environ.get("SUPERFLOW_HOTKEY", "ctrl+windows").split("+")
     exe = None
     mode = "hold"
     if "--exe" in args:

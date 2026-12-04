@@ -43,17 +43,15 @@ def main(out: Path) -> None:
                 errors.append(f"{name}: horizontal overflow")
             page.close()
 
-        # keyboard: real Ctrl+Alt+Space on the page
+        # keyboard: real Ctrl+Win on the page
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         page.goto(url, wait_until="networkidle")
         page.wait_for_timeout(5500)
         page.keyboard.down("Control")
-        page.keyboard.down("Alt")
-        page.keyboard.down("Space")
+        page.keyboard.down("Meta")
         page.wait_for_timeout(900)
         page.screenshot(path=str(out / "site-desktop-keys-held.png"))
-        page.keyboard.up("Space")
-        page.keyboard.up("Alt")
+        page.keyboard.up("Meta")
         page.keyboard.up("Control")
         page.wait_for_timeout(2500)
         page.screenshot(path=str(out / "site-desktop-keys-released.png"))

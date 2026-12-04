@@ -1,5 +1,5 @@
 // Hero demo: the keys go down, the pill listens, the sentence is "dictated" into the message.
-// Plays once on load; on desktop, holding Ctrl+Alt+Space on the page replays it for real.
+// Plays once on load; on desktop, holding Ctrl+Win on the page replays it for real.
 (() => {
   const demo = document.querySelector('.demo');
   const textEl = document.getElementById('demoText');
@@ -87,11 +87,11 @@
     setTimeout(write, 2900);
   }
 
-  // Real keys: hold Ctrl+Alt+Space on the page.
+  // Real keys: hold Ctrl+Win on the page (browsers report the Windows key as "Meta").
   const down = new Set();
   window.addEventListener('keydown', (e) => {
     down.add(e.code);
-    const combo = e.ctrlKey && e.altKey && e.code === 'Space';
+    const combo = e.ctrlKey && (e.metaKey || e.key === 'Meta');
     if (combo) {
       e.preventDefault();
       if (hint) hint.textContent = 'Listening. Let go to write it.';
@@ -100,7 +100,7 @@
   });
   window.addEventListener('keyup', (e) => {
     down.delete(e.code);
-    if (state === 'listening' && (e.code === 'Space' || e.key === 'Control' || e.key === 'Alt')) {
+    if (state === 'listening' && (e.key === 'Meta' || e.key === 'Control' || e.key === 'OS')) {
       if (hint) hint.textContent = 'That\'s how it works in every app.';
       write();
     }

@@ -82,7 +82,7 @@ def main() -> None:
         s.add_entry(text, created_at=(now - timedelta(days=days)).replace(hour=h, minute=m))
     s.close()
 
-    hotkey = os.environ.get("SUPERFLOW_HOTKEY", "ctrl+alt+space").split("+")
+    hotkey = os.environ.get("SUPERFLOW_HOTKEY", "ctrl+windows").split("+")
     target = subprocess.Popen([sys.executable, str(ROOT / "tools" / "e2e_target.py"), str(work / "t.txt"), e.TARGET_TITLE])
     for view in ("large", "mini"):
         (data / "settings.json").write_text(json.dumps({"overlay": view}), encoding="utf-8")

@@ -20,8 +20,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import audio, config, transcriber
+from .. import audio, config, shortcut, transcriber
 from .. import controller as c
+from ..hotkeys import ShortcutRecorder
 from ..paste import copy_text
 from ..storage import Entry
 from . import theme
@@ -193,14 +194,12 @@ class HomePage(Page):
         super().__init__("")
         self.ctrl = ctrl
 
-        hero = QHBoxLayout()
-        hero.setSpacing(10)
-        hero.addWidget(label("Hold", "pageTitle"))
-        for k in ("Ctrl", "Alt", "Space"):
-            hero.addWidget(KeyCap(k, px=16))
-        hero.addWidget(label("and talk", "pageTitle"))
-        hero.addStretch(1)
-        self.head_layout.addLayout(hero)
+        self.hero = QHBoxLayout()
+        self.hero.setSpacing(10)
+        self.head_layout.addLayout(self.hero)
+        self._build_hero()
+        ctrl.shortcut_changed.connect(self._build_hero)
+        ctrl.shortcut_changed.connect(self.refresh)
 
         status = QHBoxLayout()
         status.setSpacing(8)
@@ -264,12 +263,20 @@ class HomePage(Page):
         self._on_state(ctrl.state, ctrl.message)
         self.refresh()
 
+    def _build_hero(self) -> None:
+        clear_layout(self.hero)
+        self.hero.addWidget(label("Hold", "pageTitle"))
+        for k in shortcut.caps(self.ctrl.hotkey()):
+            self.hero.addWidget(KeyCap(k, px=16))
+        self.hero.addWidget(label("and talk", "pageTitle"))
+        self.hero.addStretch(1)
+
     def refresh(self) -> None:
         clear_layout(self.list)
         entries = self.ctrl.store.entries_on(date.today())
         if not entries:
             empty = label(
-                "Nothing yet today. Put your cursor in any app, hold Ctrl+Alt+Space and start talking. "
+                f"Nothing yet today. Put your cursor in any app, hold {self.ctrl.hotkey_label()} and start talking. "
                 "Let go and the text appears.", "empty", wrap=True)
             empty.setContentsMargins(12, 18, 12, 18)
             empty.setStyleSheet(f"border-top: 1px solid {theme.RULE};")
@@ -568,11 +575,36 @@ class SettingsPage(Page):
         mbox.addWidget(self.model_redownload, 0, Qt.AlignmentFlag.AlignLeft)
         self._row("Speech model", "Runs on this PC. No internet needed after the first download.", mbox)
 
+        # Shortcut
+        self.recorder: ShortcutRecorder | None = None
+        self.keys_row = QHBoxLayout()
+        self.keys_row.setSpacing(6)
+        self.change_btn = QPushButton("Change shortcut")
+        self.change_btn.clicked.connect(self._record_shortcut)
+        self.reset_btn = QPushButton("Reset to Ctrl+Win")
+        self.reset_btn.setObjectName("link")
+        self.reset_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.reset_btn.clicked.connect(lambda: self._apply_shortcut(shortcut.DEFAULT))
+        self.shortcut_msg = label("", "settingHelp", wrap=True)
+        sbox = QVBoxLayout()
+        sbox.setSpacing(10)
+        sbox.addLayout(self.keys_row)
+        brow = QHBoxLayout()
+        brow.setSpacing(16)
+        brow.addWidget(self.change_btn)
+        brow.addWidget(self.reset_btn)
+        brow.addStretch(1)
+        sbox.addLayout(brow)
+        sbox.addWidget(self.shortcut_msg)
+        self._row("Shortcut", "Works in any app. Esc cancels while you're talking.", sbox)
+        self._show_keys(self.ctrl.hotkey())
+        self._sync_reset()
+
         # Activation
         act = Segmented([("hold", "Hold"), ("toggle", "Toggle")])
         act.set_value(s.activation)
         act.changed.connect(lambda v: self._save("activation", v))
-        self._row("Ctrl+Alt+Space", "Hold: talk while holding the keys. Toggle: press once to start, again to stop.", act)
+        self._row("Hold or toggle", "Hold: talk while holding the keys. Toggle: press once to start, again to stop.", act)
 
         # Overlay
         ov = Segmented([("large", "Large"), ("mini", "Mini"), ("off", "Off")])
@@ -582,7 +614,7 @@ class SettingsPage(Page):
 
         self._switch("Remove filler words", "Drops um and uh.", "remove_fillers")
         self._switch("Restore clipboard", "Puts back whatever you had copied after SuperFlow pastes.", "restore_clipboard")
-        self._switch("Start in the tray", "Open hidden. SuperFlow still listens for Ctrl+Alt+Space.", "start_minimized")
+        self._switch("Start in the tray", "Open hidden. SuperFlow still listens for your shortcut.", "start_minimized")
 
         # Data
         path = label(str(config.data_dir()), "settingHelp")
@@ -658,6 +690,52 @@ class SettingsPage(Page):
         setattr(self.ctrl.settings, key, value)
         self.ctrl.settings.save()
 
+    # shortcut
+    _recorded = Signal(object)
+    _recording_keys = Signal(object)
+
+    def _show_keys(self, keys) -> None:
+        clear_layout(self.keys_row)
+        caps = shortcut.caps(keys)
+        if not caps:
+            self.keys_row.addWidget(label("Press your keys", "settingHelp"))
+        for k in caps:
+            self.keys_row.addWidget(KeyCap(k, px=15))
+        self.keys_row.addStretch(1)
+
+    def _sync_reset(self) -> None:
+        self.reset_btn.setVisible(self.ctrl.hotkey() != shortcut.DEFAULT)
+
+    def _record_shortcut(self) -> None:
+        if self.recorder is not None:
+            return
+        self.ctrl.hotkeys.paused = True
+        self.change_btn.setText("Press your new shortcut")
+        self.change_btn.setEnabled(False)
+        self.shortcut_msg.setText("Hold two or three keys together, then let go.")
+        self._show_keys(())
+        if not hasattr(self, "_signals_wired"):
+            self._recording_keys.connect(self._show_keys)
+            self._recorded.connect(self._apply_shortcut)
+            self._signals_wired = True
+        self.recorder = ShortcutRecorder(self._recording_keys.emit, self._recorded.emit)
+        self.recorder.start()
+
+    def _apply_shortcut(self, keys) -> None:
+        if self.recorder is not None:
+            self.recorder.stop()
+            self.recorder = None
+        self.ctrl.hotkeys.paused = False
+        self.change_btn.setText("Change shortcut")
+        self.change_btn.setEnabled(True)
+        error = self.ctrl.set_hotkey(keys)
+        if error:
+            self.shortcut_msg.setText(f"{shortcut.label(keys)} won't work. {error}")
+        else:
+            self.shortcut_msg.setText(f"Saved. Hold {self.ctrl.hotkey_label()} to talk.")
+        self._show_keys(self.ctrl.hotkey())
+        self._sync_reset()
+
     # microphone
     def _load_mics(self) -> None:
         self.mics = audio.list_microphones()
@@ -694,6 +772,8 @@ class SettingsPage(Page):
         super().showEvent(e)
 
     def hideEvent(self, e) -> None:
+        if self.recorder is not None:
+            self._apply_shortcut(self.ctrl.hotkey())  # leaving the page cancels recording
         self.meter_timer.stop()
         self.monitor.stop()
         self.meter.set_level(0)
