@@ -137,7 +137,13 @@ h1 .line + .line { margin-top: .12em; }
 }
 @keyframes blink { 50% { opacity: 0; } }
 
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
 .pill {
+  appearance: none; border: 0; font: inherit; cursor: pointer;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   display: flex; align-items: center; gap: 14px;
   width: max-content; min-width: 280px; margin: 34px auto 0;
   background: var(--ink); color: var(--paper);
@@ -148,6 +154,10 @@ h1 .line + .line { margin-top: .12em; }
 }
 .pill-dot { width: 8px; height: 8px; background: var(--paper); flex: none; }
 .demo.is-listening .pill-dot { animation: blink .8s steps(1) infinite; }
+.pill:hover .pill-time { text-decoration: underline; text-underline-offset: 4px; }
+.pill:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
+.demo.is-listening .pill { transform: translateY(2px); }
+.demo-note { margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--graphite); }
 .bars { display: flex; align-items: center; gap: 3px; height: 32px; flex: 1; }
 .bars i { display: block; width: 5px; height: 2px; background: var(--paper); }
 .pill-time { font: 400 15px/1 var(--pixel); min-width: 2.6em; text-align: right; }
@@ -217,7 +227,6 @@ h2 { margin: 0 0 32px; font: 600 clamp(28px, 3.4vw, 40px)/1.15 var(--sans); lett
   h1 .keys .key:first-child { margin-left: 0; }
   .lead { font-size: 18px; }
   .button { width: 100%; justify-content: center; }
-  .demo-hint { display: none; }
   .demo-window { box-shadow: 6px 6px 0 0 var(--ink); }
   .pill { min-width: 0; width: 100%; }
   .steps, .facts, .inside { padding: 52px 0; }

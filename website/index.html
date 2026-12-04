@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/PixelifySans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261204">
+  <link rel="stylesheet" href="styles.css?v=20261204b">
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
@@ -49,7 +49,7 @@
         </div>
       </div>
 
-      <div class="demo" role="img" aria-label="Demo: holding the keys, talking, and the sentence appearing in a message">
+      <div class="demo" role="group" aria-label="Preview of dictation">
         <img class="demo-fox" src="assets/fox.png" alt="SuperFlow's fennec fox mascot" width="200" height="175">
         <div class="demo-window">
           <div class="demo-bar"><span>New message</span></div>
@@ -58,12 +58,14 @@
             <p class="demo-text"><span id="demoText">Hey Sam, the new build is ready. Can you try the export before Friday?</span><span class="caret" aria-hidden="true"></span></p>
           </div>
         </div>
-        <div class="pill" id="pill" aria-hidden="true">
-          <span class="pill-dot"></span>
-          <span class="bars" id="bars"></span>
-          <span class="pill-time" id="pillTime">0:00</span>
-        </div>
-        <p class="demo-hint" id="demoHint">Try it: press and hold <kbd>Ctrl</kbd> <kbd>Win</kbd></p>
+        <button class="pill" id="pill" type="button" aria-pressed="false" aria-describedby="demoNote">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span class="bars" id="bars" aria-hidden="true"></span>
+          <span class="pill-time" id="pillTime">Hold</span>
+          <span class="visually-hidden">Press and hold to try a preview</span>
+        </button>
+        <p class="demo-hint" id="demoHint" aria-live="polite">Press and hold the bar to try it.</p>
+        <p class="demo-note" id="demoNote">This preview types sample sentences. The app types what you say.</p>
       </div>
     </section>
 
@@ -102,6 +104,6 @@
     <a href="https://x.com/ItsHB17">X</a>
   </footer>
 
-  <script src="demo.js?v=20261204" defer></script>
+  <script src="demo.js?v=20261204b" defer></script>
 </body>
 </html>
